@@ -281,10 +281,26 @@ class ChatScreen(Screen):
 
     def _setup_keyboard_listener(self):
         Window.bind(on_keyboard_height=self._on_keyboard_height_change)
+        # Initialize Android Native Listener if available
+        if platform == "android":
+            try:
+                from core.android_keyboard import AndroidKeyboardListener
+                self._android_kb_listener = AndroidKeyboardListener(callback=self._on_native_keyboard_height)
+            except Exception as e:
+                print(f"[ChatScreen] Native keyboard listener failed: {e}")
+
+    def _on_native_keyboard_height(self, height_px: int):
+        # Convert physical pixels from Android Window into Kivy DP units
+        density = Window.density if Window.density > 0 else 1.0
+        target_dp = (height_px / density) if height_px > 0 else 0
+        Clock.schedule_once(lambda dt: self._apply_keyboard_height(target_dp))
 
     def _on_keyboard_height_change(self, window, height):
-        target_h = max(0, height)
-        # Prevent redundant animations if height hasn't changed
+        # Fallback for desktop / standard SDL2 events
+        if platform != "android":
+            self._apply_keyboard_height(max(0, height))
+
+    def _apply_keyboard_height(self, target_h: float):
         if abs(self.keyboard_height - target_h) < 2:
             return
         self.keyboard_height = target_h

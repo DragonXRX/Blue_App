@@ -137,9 +137,9 @@ class BlueChatApp(App):
         self.wakelock_mgr = WakeLockManager()
 
     def build(self):
-        # Allow Kivy to control window layout natively;
-        # keyboard height spacer in ChatScreen handles smooth elevation without dual-shifting
-        Window.softinput_mode = ""
+        # Configure softinput_mode to below_target for smooth layout adjustments
+        Window.softinput_mode = "below_target"
+        Window.keyboard_anim_args = {'d': 0.2, 't': 'in_out_quart'}
 
         if not IS_ANDROID:
             Window.size = (380, 680)

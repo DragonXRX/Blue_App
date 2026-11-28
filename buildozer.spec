@@ -41,7 +41,7 @@ android.archs = arm64-v8a
 fullscreen = 0
 
 # (str) Android window soft input mode
-android.softinput_mode = resize
+android.softinput_mode = pan
 
 # (str) Supported orientation (one of landscape, sensorLandscape, portrait or all)
 orientation = portrait
