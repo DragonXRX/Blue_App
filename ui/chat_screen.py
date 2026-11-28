@@ -9,7 +9,6 @@ import time
 import math
 import threading
 from kivy.uix.screenmanager import Screen
-from kivy.uix.widget import Widget
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.scrollview import ScrollView
@@ -20,7 +19,6 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.filechooser import FileChooserListView
 from kivy.clock import Clock
-from kivy.animation import Animation
 from kivy.graphics import Color, Rectangle, RoundedRectangle, Ellipse
 from kivy.metrics import dp
 from kivy.core.window import Window
@@ -49,11 +47,9 @@ class ChatScreen(Screen):
         self._last_typed_time = 0.0
         self._peer_typing_clear_event = None
         self._heartbeat_event = None
-        self.keyboard_height = 0
 
         self._build_ui()
         self._setup_transport_callbacks()
-        self._setup_keyboard_listener()
 
     def _build_ui(self):
         root = BoxLayout(orientation="vertical")
@@ -272,45 +268,7 @@ class ChatScreen(Screen):
         self.input_bar.add_widget(self.send_btn)
 
         root.add_widget(self.input_bar)
-        
-        # Spacer widget at the bottom that dynamically expands to match keyboard height
-        self.keyboard_spacer = Widget(size_hint_y=None, height=0)
-        root.add_widget(self.keyboard_spacer)
-        
         self.add_widget(root)
-
-    def _setup_keyboard_listener(self):
-        Window.bind(on_keyboard_height=self._on_keyboard_height_change)
-        # Initialize Android Native Listener if available
-        if platform == "android":
-            try:
-                from core.android_keyboard import AndroidKeyboardListener
-                self._android_kb_listener = AndroidKeyboardListener(callback=self._on_native_keyboard_height)
-            except Exception as e:
-                print(f"[ChatScreen] Native keyboard listener failed: {e}")
-
-    def _on_native_keyboard_height(self, height_px: int):
-        # Convert physical pixels from Android Window into Kivy DP units
-        density = Window.density if Window.density > 0 else 1.0
-        target_dp = (height_px / density) if height_px > 0 else 0
-        Clock.schedule_once(lambda dt: self._apply_keyboard_height(target_dp))
-
-    def _on_keyboard_height_change(self, window, height):
-        # Fallback for desktop / standard SDL2 events
-        if platform != "android":
-            self._apply_keyboard_height(max(0, height))
-
-    def _apply_keyboard_height(self, target_h: float):
-        if abs(self.keyboard_height - target_h) < 2:
-            return
-        self.keyboard_height = target_h
-        
-        Animation.stop_all(self.keyboard_spacer)
-        anim = Animation(height=target_h, d=0.22, t='out_quad')
-        anim.start(self.keyboard_spacer)
-        if target_h > 0:
-            Clock.schedule_once(lambda dt: self._scroll_to_bottom(), 0.1)
-            Clock.schedule_once(lambda dt: self._scroll_to_bottom(), 0.25)
 
     def _setup_transport_callbacks(self):
         self.transport.on_connected = self._on_connected

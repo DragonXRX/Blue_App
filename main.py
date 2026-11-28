@@ -63,26 +63,6 @@ class WakeLockManager:
         self.wake_lock = None
 
 
-def configure_android_window():
-    """Forces Android Window to resize when the soft keyboard is displayed."""
-    if not IS_ANDROID:
-        return
-    try:
-        from jnius import autoclass
-        PythonActivity = autoclass("org.kivy.android.PythonActivity")
-        WindowManagerLayoutParams = autoclass("android.view.WindowManager$LayoutParams")
-        activity = PythonActivity.mActivity
-        if activity:
-            def _set_mode():
-                # SOFT_INPUT_ADJUST_RESIZE = 16 (0x10)
-                # SOFT_INPUT_STATE_ALWAYS_HIDDEN = 2
-                activity.getWindow().setSoftInputMode(0x10 | 2)
-                print("[BlueChat] Android Window softInputMode set to ADJUST_RESIZE successfully.")
-            activity.runOnUiThread(_set_mode)
-    except Exception as e:
-        print(f"[BlueChat] configure_android_window error: {e}")
-
-
 def request_android_permissions():
     """Safely requests Android runtime permissions across all Android versions."""
     if not IS_ANDROID:
@@ -137,8 +117,8 @@ class BlueChatApp(App):
         self.wakelock_mgr = WakeLockManager()
 
     def build(self):
-        # Configure softinput_mode to below_target for smooth layout adjustments
-        Window.softinput_mode = "below_target"
+        # Configure softinput_mode to "pan": shifts the whole view smoothly when keyboard appears
+        Window.softinput_mode = "pan"
         Window.keyboard_anim_args = {'d': 0.2, 't': 'in_out_quart'}
 
         if not IS_ANDROID:
